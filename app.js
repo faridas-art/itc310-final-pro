@@ -48,6 +48,7 @@ class PriorityQueue {
 // ====================================================================
 
 function findShortestRoute() {
+    // ... (Dijkstra's Algorithm logic remains the same) ...
     const startNode = document.getElementById('startNode').value;
     const endNode = document.getElementById('endNode').value;
     const resultDiv = document.getElementById('routeResult');
@@ -56,7 +57,6 @@ function findShortestRoute() {
     const predecessors = {};
     const pq = new PriorityQueue();
 
-    // 1. Initialization
     for (let node in NYC_GRAPH) {
         distances[node] = Infinity;
         predecessors[node] = null;
@@ -64,10 +64,8 @@ function findShortestRoute() {
     distances[startNode] = 0;
     pq.enqueue(startNode, 0);
 
-    // 2. Main Loop (Dijkstra's)
     while (!pq.isEmpty()) {
         const { val: currentNode, priority: currentDistance } = pq.dequeue();
-
         if (currentDistance > distances[currentNode]) continue;
         if (currentNode === endNode) break; 
 
@@ -81,7 +79,6 @@ function findShortestRoute() {
         }
     }
 
-    // 3. Path Reconstruction
     let path = [];
     let current = endNode;
     while (current) {
@@ -96,7 +93,6 @@ function findShortestRoute() {
         return;
     }
     
-    // 4. Display Result
     const totalTime = distances[endNode];
     const pathNames = path.map(code => NYC_NODE_NAMES[code]);
     resultDiv.innerHTML = `
@@ -108,44 +104,53 @@ function findShortestRoute() {
     drawRouteGraph(path, startNode, endNode); 
 }
 
-// Visualization using D3.js (Force-Directed Graph for a more complex network feel)
+// Visualization using D3.js (Force-Directed Graph)
 function drawRouteGraph(path, start, end) {
-    const width = 450;
-    const height = 300;
+    // INCREASED size and added MARGINS to ensure labels fit
+    const width = 500; 
+    const height = 350; 
+    const margin = 30; // Margin around the chart area
+    
     const svg = d3.select("#routeCanvas")
         .attr("width", width)
         .attr("height", height)
-        .html(""); // Clear previous drawing
+        .attr("viewBox", `0 0 ${width} ${height}`) // Use viewBox for scaling
+        .html(""); 
 
-    // Convert data to D3 format
+    // Translate the content group to apply the margin
+    const g = svg.append("g").attr("transform", `translate(${margin},${margin})`);
+
     const nodes = Object.keys(NYC_GRAPH).map(id => ({ id, name: NYC_NODE_NAMES[id] }));
     const links = [];
     nodes.forEach(source => {
         NYC_GRAPH[source.id].forEach(([targetId, weight]) => {
-            // Avoid duplicate links for undirected graph presentation
             if (source.id < targetId) { 
                 links.push({ source: source.id, target: targetId, weight });
             }
         });
     });
 
+    // Use internal width/height for simulation
+    const innerWidth = width - 2 * margin;
+    const innerHeight = height - 2 * margin;
+
     const simulation = d3.forceSimulation(nodes)
-        .force("link", d3.forceLink(links).id(d => d.id).distance(100))
-        .force("charge", d3.forceManyBody().strength(-150))
-        .force("center", d3.forceCenter(width / 2, height / 2));
+        .force("link", d3.forceLink(links).id(d => d.id).distance(120))
+        .force("charge", d3.forceManyBody().strength(-200))
+        .force("center", d3.forceCenter(innerWidth / 2, innerHeight / 2));
 
     // 1. Draw Links (Edges)
-    const link = svg.append("g")
+    const link = g.append("g")
         .attr("class", "links")
         .selectAll("line")
         .data(links)
         .enter().append("line")
         .attr("stroke-width", d => path.includes(d.source.id) && path.includes(d.target.id) && path.indexOf(d.source.id) === path.indexOf(d.target.id) - 1 ? 4 : 1.5)
         .attr("stroke", d => path.includes(d.source.id) && path.includes(d.target.id) && path.indexOf(d.source.id) === path.indexOf(d.target.id) - 1 ? 'red' : 'gray')
-        .attr("opacity", d => path.includes(d.source.id) && path.includes(d.target.id) && path.indexOf(d.source.id) === path.indexOf(d.target.id) - 1 ? 1.0 : 0.6);
+        .attr("opacity", 0.8);
 
     // 2. Draw Weights (Labels on Edges)
-    const linkLabels = svg.append("g")
+    const linkLabels = g.append("g")
         .attr("class", "link-labels")
         .selectAll("text")
         .data(links)
@@ -156,7 +161,7 @@ function drawRouteGraph(path, start, end) {
         .attr("text-anchor", "middle");
 
     // 3. Draw Nodes
-    const node = svg.append("g")
+    const node = g.append("g")
         .attr("class", "nodes")
         .selectAll("circle")
         .data(nodes)
@@ -169,7 +174,7 @@ function drawRouteGraph(path, start, end) {
             .on("end", dragended));
 
     // 4. Draw Node Labels
-    const nodeLabels = svg.append("g")
+    const nodeLabels = g.append("g")
         .attr("class", "node-labels")
         .selectAll("text")
         .data(nodes)
@@ -177,9 +182,8 @@ function drawRouteGraph(path, start, end) {
         .attr("font-size", "10px")
         .attr("dy", ".35em")
         .attr("text-anchor", "middle")
-        .text(d => d.id);
+        .text(d => d.name); // Using full name here
 
-    // Tick function to update positions
     simulation.on("tick", () => {
         link
             .attr("x1", d => d.source.x)
@@ -188,18 +192,19 @@ function drawRouteGraph(path, start, end) {
             .attr("y2", d => d.target.y);
 
         node
-            .attr("cx", d => d.x)
-            .attr("cy", d => d.y);
+            .attr("cx", d => d.x = Math.max(15, Math.min(innerWidth - 15, d.x))) // Bound nodes
+            .attr("cy", d => d.y = Math.max(15, Math.min(innerHeight - 15, d.y)));
 
         nodeLabels
             .attr("x", d => d.x)
-            .attr("y", d => d.y - 20); // Position slightly above the node
+            .attr("y", d => d.y - 20); 
 
         linkLabels
             .attr("x", d => (d.source.x + d.target.x) / 2)
             .attr("y", d => (d.source.y + d.target.y) / 2);
     });
 
+    // Drag functions (remain the same)
     function dragstarted(event, d) {
         if (!event.active) simulation.alphaTarget(0.3).restart();
         d.fx = d.x;
@@ -240,7 +245,6 @@ class FSNode {
         return "/" + path.reverse().join('/').replace('//', '/');
     }
     
-    // Convert to D3 required hierarchical format
     toD3Format() {
         const d3Node = {
             name: this.name,
@@ -267,11 +271,9 @@ fileSystemRoot.children.Pictures.children["photo.jpg"] = new FSNode("photo.jpg",
 fileSystemRoot.children.Code.children["ProjectA"] = new FSNode("ProjectA", true, fileSystemRoot.children.Code);
 fileSystemRoot.children.Code.children.ProjectA.children["main.py"] = new FSNode("main.py", false, fileSystemRoot.children.Code.children.ProjectA);
 
-
 function getFSNodeByPath(root, path) {
     const parts = path.split('/').filter(p => p);
     let current = root;
-    // Skip 'root' if present
     if (parts[0] === 'root') parts.shift();
     
     for (const part of parts) {
@@ -285,6 +287,7 @@ function getFSNodeByPath(root, path) {
 }
 
 function searchFileSystem() {
+    // ... (Search logic remains the same) ...
     const query = document.getElementById('searchQuery').value.trim();
     const resultDiv = document.getElementById('fileSystemResult');
 
@@ -293,7 +296,6 @@ function searchFileSystem() {
         return;
     }
 
-    // BFS implementation
     const queue = [fileSystemRoot];
     let foundNode = null;
 
@@ -321,8 +323,8 @@ function searchFileSystem() {
     }
 }
 
-// BONUS FEATURE: Create a new item (simplified)
 function createItem() {
+    // ... (Create logic remains the same) ...
     const fullPath = document.getElementById('newPath').value.trim();
     if (!fullPath || !fullPath.includes('/')) return;
 
@@ -343,16 +345,18 @@ function createItem() {
 
 // D3.js Visualization (Hierarchical Tree Layout - Non-Crossing)
 function drawFileSystemTree(highlightPath) {
-    const margin = { top: 30, right: 20, bottom: 20, left: 20 };
-    const width = 800 - margin.left - margin.right;
-    const height = 400 - margin.top - margin.bottom;
+    const margin = { top: 50, right: 50, bottom: 50, left: 50 }; // INCREASED MARGINS
+    const totalWidth = 700; 
+    const totalHeight = 450;
+    const width = totalWidth - margin.left - margin.right;
+    const height = totalHeight - margin.top - margin.bottom;
 
     const svg = d3.select("#fileSystemViz")
-        .html("") // Clear previous
+        .html("") 
         .append("svg")
         .attr("width", "100%")
-        .attr("height", height + margin.top + margin.bottom)
-        .attr("viewBox", `0 0 800 450`)
+        .attr("height", totalHeight)
+        .attr("viewBox", `0 0 ${totalWidth} ${totalHeight}`) // Set viewBox for scaling
         .append("g")
         .attr("transform", `translate(${margin.left},${margin.top})`);
 
@@ -362,9 +366,9 @@ function drawFileSystemTree(highlightPath) {
     const treeLayout = d3.tree().size([width, height]);
     const root = d3.hierarchy(treeData);
     
-    // Normalize for fixed-depth (Y-coordinate)
+    // Normalize for fixed-depth (Y-coordinate) and ensure nodes are spaced
     root.each(d => {
-        d.y = d.depth * 80; // Fixed vertical distance
+        d.y = d.depth * 80; 
     });
     
     // Apply the layout to the data
@@ -389,18 +393,19 @@ function drawFileSystemTree(highlightPath) {
         .attr("class", d => "node" + (d.children ? " node--internal" : " node--leaf"))
         .attr("transform", d => `translate(${d.x},${d.y})`);
 
-    // Node shape (Circle for File, Square for Directory)
+    // Node shape (Square for Directory)
     node.append("rect")
         .filter(d => d.data.isDirectory)
-        .attr("width", 50)
+        .attr("width", 70) // Increased size for visibility
         .attr("height", 30)
-        .attr("x", -25)
+        .attr("x", -35)
         .attr("y", -15)
-        .attr("rx", 5) // Rounded corners
+        .attr("rx", 5) 
         .attr("fill", d => d.data.path === highlightPath ? 'var(--primary-color)' : 'lightblue')
         .attr("stroke", "gray")
         .attr("stroke-width", 1.5);
 
+    // Node shape (Circle for File)
     node.append("circle")
         .filter(d => !d.data.isDirectory)
         .attr("r", 15)
@@ -414,7 +419,7 @@ function drawFileSystemTree(highlightPath) {
         .attr("text-anchor", "middle")
         .attr("font-size", "10px")
         .text(d => d.data.name)
-        .clone(true).lower() // Clone and lower for stroke effect
+        .clone(true).lower() 
         .attr("stroke", "white")
         .attr("stroke-width", 3);
 }
@@ -425,10 +430,10 @@ function drawFileSystemTree(highlightPath) {
 // ====================================================================
 
 function analyzeNetwork() {
+    // ... (Algorithm logic remains the same) ...
     const targetUser = document.getElementById('targetUser').value;
     const resultDiv = document.getElementById('socialResult');
     
-    // 1. Friend Suggestion (BFS Logic)
     const directFriends = SOCIAL_NETWORK[targetUser] || [];
     const suggested = new Set();
     
@@ -442,11 +447,9 @@ function analyzeNetwork() {
         }
     }
     
-    // 2. Community Detection (DFS Logic)
     const communities = detectCommunities(SOCIAL_NETWORK);
     const targetCommunity = communities.find(comm => comm.includes(targetUser)) || [];
     
-    // 3. Display Result
     resultDiv.innerHTML = `
         <strong>Analysis for ${targetUser}:</strong><br>
         Direct Friends: ${directFriends.join(', ') || 'None'}<br>
@@ -457,8 +460,8 @@ function analyzeNetwork() {
     drawSocialGraph(targetUser, suggested, directFriends, communities);
 }
 
-// DFS-based community detection helper 
 function detectCommunities(graph) {
+    // ... (DFS logic remains the same) ...
     const visited = new Set();
     const communities = [];
 
@@ -487,38 +490,43 @@ function detectCommunities(graph) {
 
 // D3.js Visualization (Force-Directed Graph)
 function drawSocialGraph(targetUser, suggested, directFriends, communities) {
-    const width = 450;
-    const height = 300;
+    // INCREASED size and added MARGINS
+    const width = 500;
+    const height = 350;
+    const margin = 30; 
+    
     const svg = d3.select("#socialNetworkCanvas")
         .attr("width", width)
         .attr("height", height)
-        .html(""); // Clear previous drawing
+        .attr("viewBox", `0 0 ${width} ${height}`) 
+        .html(""); 
 
-    // Convert data to D3 format
+    const g = svg.append("g").attr("transform", `translate(${margin},${margin})`);
+    
     const nodes = Object.keys(SOCIAL_NETWORK).map(id => ({ id }));
     const links = [];
     nodes.forEach(source => {
         SOCIAL_NETWORK[source.id].forEach(targetId => {
-            // Avoid duplicate links for undirected graph
             if (source.id < targetId) { 
                 links.push({ source: source.id, target: targetId });
             }
         });
     });
 
-    const simulation = d3.forceSimulation(nodes)
-        .force("link", d3.forceLink(links).id(d => d.id).distance(50))
-        .force("charge", d3.forceManyBody().strength(-150))
-        .force("center", d3.forceCenter(width / 2, height / 2));
+    const innerWidth = width - 2 * margin;
+    const innerHeight = height - 2 * margin;
 
-    // Color scale for communities
+    const simulation = d3.forceSimulation(nodes)
+        .force("link", d3.forceLink(links).id(d => d.id).distance(60))
+        .force("charge", d3.forceManyBody().strength(-150))
+        .force("center", d3.forceCenter(innerWidth / 2, innerHeight / 2));
+
     const communityMap = new Map();
     communities.forEach((comm, index) => comm.forEach(user => communityMap.set(user, index)));
-    
     const communityColors = d3.scaleOrdinal(d3.schemeCategory10);
 
     // 1. Draw Links (Edges)
-    const link = svg.append("g")
+    const link = g.append("g")
         .attr("class", "links")
         .selectAll("line")
         .data(links)
@@ -528,7 +536,7 @@ function drawSocialGraph(targetUser, suggested, directFriends, communities) {
         .attr("opacity", 0.6);
 
     // 2. Draw Nodes
-    const node = svg.append("g")
+    const node = g.append("g")
         .attr("class", "nodes")
         .selectAll("circle")
         .data(nodes)
@@ -538,7 +546,7 @@ function drawSocialGraph(targetUser, suggested, directFriends, communities) {
             if (d.id === targetUser) return 'coral';
             if (suggested.has(d.id)) return 'lightgreen';
             if (directFriends.includes(d.id)) return 'skyblue';
-            return communityColors(communityMap.get(d.id)); // Color by community
+            return communityColors(communityMap.get(d.id));
         })
         .attr("stroke", "black")
         .attr("stroke-width", 1)
@@ -548,12 +556,12 @@ function drawSocialGraph(targetUser, suggested, directFriends, communities) {
             .on("end", dragended));
 
     // 3. Draw Node Labels
-    const nodeLabels = svg.append("g")
+    const nodeLabels = g.append("g")
         .attr("class", "node-labels")
         .selectAll("text")
         .data(nodes)
         .enter().append("text")
-        .attr("font-size", "8px")
+        .attr("font-size", "10px")
         .attr("dy", "1.5em")
         .attr("text-anchor", "middle")
         .text(d => d.id);
@@ -568,14 +576,15 @@ function drawSocialGraph(targetUser, suggested, directFriends, communities) {
             .attr("y2", d => d.target.y);
 
         node
-            .attr("cx", d => d.x)
-            .attr("cy", d => d.y);
+            .attr("cx", d => d.x = Math.max(10, Math.min(innerWidth - 10, d.x))) // Bound nodes
+            .attr("cy", d => d.y = Math.max(10, Math.min(innerHeight - 10, d.y)));
             
         nodeLabels
             .attr("x", d => d.x)
             .attr("y", d => d.y);
     });
 
+    // Drag functions (remain the same)
     function dragstarted(event, d) {
         if (!event.active) simulation.alphaTarget(0.3).restart();
         d.fx = d.x;
@@ -598,7 +607,7 @@ function drawSocialGraph(targetUser, suggested, directFriends, communities) {
 // ====================================================================
 
 window.onload = function() {
-    // Populate Select elements for Project 1 (Route Optimization)
+    // ... (Initialization logic remains the same) ...
     const routeNodes = Object.keys(NYC_GRAPH);
     const startSelect = document.getElementById('startNode');
     const endSelect = document.getElementById('endNode');
@@ -609,7 +618,6 @@ window.onload = function() {
     startSelect.value = 'W';
     endSelect.value = 'E';
 
-    // Populate Select elements for Project 3 (Social Network)
     const userNodes = Object.keys(SOCIAL_NETWORK);
     const targetSelect = document.getElementById('targetUser');
     userNodes.forEach(node => {
@@ -618,7 +626,7 @@ window.onload = function() {
     targetSelect.value = 'Alice';
     
     // Initial Visualization Run
-    findShortestRoute(); // Q1
-    drawFileSystemTree(null); // Q2
-    analyzeNetwork(); // Q3
+    findShortestRoute(); 
+    drawFileSystemTree(null); 
+    analyzeNetwork(); 
 };
