@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DS&A Portfolio: Trees & Graphs in Real-World Scenarios</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <h1>The Data Structures Demo Center</h1>
+        <p>Real-World Applications of Graph and Tree Algorithms</p>
+    </header>
+
+    <main>
+        <section id="route-optimization" class="project-card">
+            <h2>1. NYC Route Optimization 🗺️</h2>
+            <p class="description">Find the shortest travel time between delivery hubs using Dijkstra's Algorithm.</p>
+            
+            <div class="controls">
+                <label for="startNode">Start Location:</label>
+                <select id="startNode"></select>
+                
+                <label for="endNode">End Location:</label>
+                <select id="endNode"></select>
+                
+                <button onclick="findShortestRoute()">Find Route</button>
+            </div>
+            
+            <div class="results-container">
+                <canvas id="routeCanvas"></canvas>
+                <div id="routeResult" class="result-box"></div>
+            </div>
+        </section>
+
+        <section id="file-system" class="project-card">
+            <h2>2. Virtual File System Explorer 📂</h2>
+            <p class="description">Explore, create, and search within a simulated hierarchical N-ary Tree structure.</p>
+
+            <div class="controls">
+                <label for="searchQuery">Search File/Directory:</label>
+                <input type="text" id="searchQuery" placeholder="e.g., budget.xlsx">
+                <button onclick="searchFileSystem()">Search (BFS)</button>
+            </div>
+
+            <div id="fileSystemViz" class="visualization-area">
+                </div>
+            <div id="fileSystemResult" class="result-box"></div>
+            
+            <div class="bonus-controls">
+                <input type="text" id="newPath" placeholder="Path to new item...">
+                <button onclick="createItem()">Create</button>
+            </div>
+
+        </section>
+
+        <section id="social-network" class="project-card">
+            <h2>3. Social Network Analyst 👥</h2>
+            <p class="description">Analyze friendships to suggest connections (BFS) and detect communities (DFS).</p>
+
+            <div class="controls">
+                <label for="targetUser">Target User:</label>
+                <select id="targetUser"></select>
+                <button onclick="analyzeNetwork()">Analyze</button>
+            </div>
+
+            <div class="results-container">
+                <canvas id="socialNetworkCanvas"></canvas>
+                <div id="socialResult" class="result-box"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Data Structures Portfolio Demo | Deployed via GitHub Pages</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
